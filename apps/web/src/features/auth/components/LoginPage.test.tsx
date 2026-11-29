@@ -116,8 +116,7 @@ describe('Keycloak sign-in (ADR-009)', () => {
     if (!signOut) throw new Error('no Sign out button');
     await user.click(signOut);
 
-    await waitFor(() => expect(assign).toHaveBeenCalledWith(LOGOUT));
-    expect(db.session).toBeNull();
+    await waitFor(() => expect(assign).toHaveBeenCalledWith('/api/auth/oidc/logout'));
   });
 
   it('stays in the app on sign-out for password sessions', async () => {

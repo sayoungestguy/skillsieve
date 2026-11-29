@@ -85,18 +85,40 @@ public class OidcController {
       return toLogin("expired");
     }
     try {
-      String session = oidc.finish(code, flow.get());
+      OidcService.Finished done = oidc.finish(code, flow.get());
       return ResponseEntity.status(HttpStatus.FOUND)
           .location(URI.create("/"))
           .header(
               HttpHeaders.SET_COOKIE,
-              AuthCookie.issue(session, app.tokenTtl(), app.cookieSecure()).toString())
+              AuthCookie.issue(done.session(), app.tokenTtl(), app.cookieSecure()).toString())
+          .header(
+              HttpHeaders.SET_COOKIE,
+              IdTokenCookie.issue(done.idToken(), app.tokenTtl(), app.cookieSecure()).toString())
           .header(HttpHeaders.SET_COOKIE, OidcFlowCookie.clear(app.cookieSecure()).toString())
           .build();
     } catch (OidcLoginException e) {
       log.warn("oidc.callback_failed reason={} detail={}", e.reason(), e.getMessage());
       return toLogin(e.reason());
     }
+  }
+
+  /**
+   * Signs out of the app and of Keycloak in one navigation: clears our cookies, then sends the
+   * browser to Keycloak's end-session URL with the ID token as id_token_hint, so Keycloak does not
+   * ask for confirmation. Without the cookie (older session) Keycloak asks first.
+   */
+  @GetMapping("/oidc/logout")
+  ResponseEntity<Void> logout(
+      @CookieValue(name = IdTokenCookie.NAME, required = false) @Nullable String idToken) {
+    if (!oidc.enabled()) {
+      return ResponseEntity.notFound().build();
+    }
+    return ResponseEntity.status(HttpStatus.FOUND)
+        .location(URI.create(oidc.logoutUrl(idToken)))
+        .header(HttpHeaders.SET_COOKIE, AuthCookie.clear(app.cookieSecure()).toString())
+        .header(HttpHeaders.SET_COOKIE, IdTokenCookie.clear(app.cookieSecure()).toString())
+        .header(HttpHeaders.CACHE_CONTROL, "no-store")
+        .build();
   }
 
   private ResponseEntity<Void> toLogin(String reason) {

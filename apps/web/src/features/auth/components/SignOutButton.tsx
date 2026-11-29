@@ -1,6 +1,9 @@
 import { useNavigate } from 'react-router-dom';
 import { Icon } from '@/components/ui/Icon';
-import { useAuthConfig, useLogout, useMe } from '../hooks';
+import { useLogout, useMe } from '../hooks';
+
+/** Clears our cookies and ends the Keycloak session without a confirm page (ADR-009). */
+export const OIDC_LOGOUT = '/api/auth/oidc/logout';
 
 interface SignOutButtonProps {
   showEmail?: boolean;
@@ -8,20 +11,16 @@ interface SignOutButtonProps {
 
 export function SignOutButton({ showEmail = false }: SignOutButtonProps) {
   const { data: me } = useMe();
-  const { data: config } = useAuthConfig();
   const logout = useLogout();
   const navigate = useNavigate();
   if (!me) return null;
 
-  // A Keycloak session would sign the user straight back in, so end it too (ADR-009).
-  const keycloakLogout = me.viaKeycloak ? config?.oidcLogoutUrl : null;
+  // A Keycloak session would sign the user straight back in, so end it too: one navigation that
+  // clears our cookies and logs out of Keycloak (ADR-009).
   const signOut = () =>
-    logout.mutate(undefined, {
-      onSettled: () =>
-        keycloakLogout
-          ? window.location.assign(keycloakLogout)
-          : navigate('/login', { replace: true }),
-    });
+    me.viaKeycloak
+      ? window.location.assign(OIDC_LOGOUT)
+      : logout.mutate(undefined, { onSettled: () => navigate('/login', { replace: true }) });
 
   return (
     <div className="flex flex-col gap-2">

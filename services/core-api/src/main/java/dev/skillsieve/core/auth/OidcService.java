@@ -99,19 +99,34 @@ public class OidcService {
     return new Start(new OidcFlowCookie.Flow(state, nonce, verifier, expires), url);
   }
 
+  /** Our session JWT, plus Keycloak's raw ID token kept for sign-out. */
+  record Finished(String session, String idToken) {}
+
   /** Exchanges the code, validates the ID token and returns our session JWT. */
-  String finish(String code, OidcFlowCookie.Flow flow) {
-    Jwt idToken = validate(exchange(code, flow.verifier()), flow.nonce());
+  Finished finish(String code, OidcFlowCookie.Flow flow) {
+    String raw = exchange(code, flow.verifier());
+    Jwt idToken = validate(raw, flow.nonce());
     AppUser user = resolve(idToken);
-    return auth.tokenFor(user, true);
+    return new Finished(auth.tokenFor(user, true), raw);
   }
 
   /** Keycloak's end-session URL: logs out of Keycloak, then back to our login page. */
   String logoutUrl() {
-    return props.publicBase()
-        + "/protocol/openid-connect/logout?"
-        + query(
-            Map.of("client_id", props.clientId(), "post_logout_redirect_uri", props.loginPage()));
+    return logoutUrl(null);
+  }
+
+  /**
+   * With the ID token as id_token_hint Keycloak logs out straight away; without it Keycloak asks
+   * the user to confirm first.
+   */
+  String logoutUrl(@org.springframework.lang.Nullable String idTokenHint) {
+    var params = new java.util.LinkedHashMap<String, String>();
+    params.put("client_id", props.clientId());
+    params.put("post_logout_redirect_uri", props.loginPage());
+    if (idTokenHint != null && !idTokenHint.isBlank()) {
+      params.put("id_token_hint", idTokenHint);
+    }
+    return props.publicBase() + "/protocol/openid-connect/logout?" + query(params);
   }
 
   private String exchange(String code, String verifier) {
