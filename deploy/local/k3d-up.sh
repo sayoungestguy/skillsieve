@@ -10,10 +10,18 @@
 #   OBSERVABILITY=true deploy/local/k3d-up.sh # R2: Prometheus + Loki/Alloy + Grafana at /grafana
 #   TAILOR=true deploy/local/k3d-up.sh        # R2: in-cluster Ollama for resume tailoring (~2.5 GB RAM)
 #   KEYCLOAK=true deploy/local/k3d-up.sh      # R2: Keycloak at /auth for multi-user sign-in (ADR-009)
+#   BIND=127.0.0.1 PUBLIC_URL=https://skillsieve.example.com deploy/local/k3d-up.sh
+#                                             # behind a Cloudflare Tunnel (docs/SELF_HOSTING.md)
 set -euo pipefail
 
 CLUSTER="${CLUSTER:-skillsieve}"
 PORT="${PORT:-8089}"
+BIND="${BIND:-0.0.0.0}"            # 127.0.0.1 = this machine only (tunnel), 0.0.0.0 = whole LAN
+PUBLIC_URL="${PUBLIC_URL:-}"       # e.g. https://skillsieve.example.com; empty = http://localhost:PORT
+PUBLIC_URL="${PUBLIC_URL%/}"
+APP_URL="${PUBLIC_URL:-http://localhost:${PORT}}"
+COOKIE_SECURE=false
+case "$APP_URL" in https://*) COOKIE_SECURE=true ;; esac
 PG_PORT="${PG_PORT:-55432}"
 USE_MOCKS="${USE_MOCKS:-false}"
 ASYNC="${ASYNC:-false}"
@@ -46,14 +54,42 @@ log "Postgres (docker compose, port $PG_PORT) — stands in for Supabase"
 PG_PORT="$PG_PORT" docker compose -f "$ROOT/deploy/local/docker-compose.yml" up -d --wait postgres
 
 if ! k3d cluster list "$CLUSTER" >/dev/null 2>&1; then
-  log "Creating k3d cluster '$CLUSTER' (port $PORT on all interfaces -> Traefik :80)"
-  k3d cluster create "$CLUSTER" --image "$K3S_IMAGE" -p "0.0.0.0:${PORT}:80@loadbalancer" --wait
+  log "Creating k3d cluster '$CLUSTER' (${BIND}:${PORT} -> Traefik :80)"
+  k3d cluster create "$CLUSTER" --image "$K3S_IMAGE" -p "${BIND}:${PORT}:80@loadbalancer" --wait
 elif k3d cluster list "$CLUSTER" --no-headers | awk '{print $2}' | grep -q '^0/'; then
   # Stopped (e.g. after Docker Desktop restarts): no servers running.
   log "Starting stopped k3d cluster '$CLUSTER'"
   k3d cluster start "$CLUSTER" --wait
 fi
 k3d kubeconfig merge "$CLUSTER" --kubeconfig-switch-context >/dev/null
+
+# The port binding is fixed when the cluster is created; say so if it no longer matches BIND.
+bound="$(docker port "k3d-${CLUSTER}-serverlb" 80/tcp 2>/dev/null | head -n1 | cut -d: -f1 || true)"
+if [ -n "$bound" ] && [ "$bound" != "$BIND" ]; then
+  echo "WARNING: cluster '$CLUSTER' listens on ${bound}:${PORT}, not ${BIND}:${PORT}." >&2
+  echo "         Recreate it to change this: k3d cluster delete $CLUSTER && re-run this script." >&2
+fi
+
+if [ -n "$PUBLIC_URL" ]; then
+  if [ "$BIND" != "127.0.0.1" ]; then
+    echo "WARNING: PUBLIC_URL is set but BIND=$BIND: the app is also open to your LAN over plain HTTP." >&2
+  fi
+  # Behind a tunnel every request reaches Traefik from the Docker network. Trust the forwarded
+  # headers from private addresses so core-api sees each visitor's IP (login rate limit) and https.
+  # Only safe because nothing but this machine can reach the port (BIND=127.0.0.1).
+  log "Traefik: trust X-Forwarded-* from private networks (tunnel)"
+  kubectl apply -f - >/dev/null <<'YAML'
+apiVersion: helm.cattle.io/v1
+kind: HelmChartConfig
+metadata:
+  name: traefik
+  namespace: kube-system
+spec:
+  valuesContent: |-
+    additionalArguments:
+      - "--entryPoints.web.forwardedHeaders.trustedIPs=10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,127.0.0.1/32"
+YAML
+fi
 kubectl create namespace "$NAMESPACE" --dry-run=client -o yaml | kubectl apply -f - >/dev/null
 
 if ! kubectl -n "$NAMESPACE" get secret "$SECRET" >/dev/null 2>&1; then
@@ -169,9 +205,10 @@ helm upgrade --install skillsieve "$CHART" -n "$NAMESPACE" \
   --set observability.enabled="$OBSERVABILITY" \
   --set ollama.enabled="$TAILOR" \
   --set keycloak.enabled="$KEYCLOAK" \
-  --set keycloak.appUrl="http://localhost:${PORT}" \
+  --set keycloak.appUrl="$APP_URL" \
+  --set-string coreApi.env.COOKIE_SECURE="$COOKIE_SECURE" \
   --set keycloak.dbUrl="jdbc:postgresql://host.k3d.internal:${PG_PORT}/skillsieve" \
-  --set observability.grafana.rootUrl="http://localhost:${PORT}/grafana/"
+  --set observability.grafana.rootUrl="${APP_URL}/grafana/"
 
 log "Smoke test"
 ok=""
@@ -191,4 +228,10 @@ case "$(uname -s)" in
 esac
 [ "$KEYCLOAK" = "true" ] && echo "Keycloak admin: http://localhost:${PORT}/auth/admin (login in deploy/local/.owner-credentials)"
 [ "$OBSERVABILITY" = "true" ] && echo "Grafana: http://localhost:${PORT}/grafana (login in deploy/local/.owner-credentials)"
-log "Up: http://localhost:${PORT}   LAN: http://${LAN_IP:-<this-machine-ip>}:${PORT}   API: /api"
+if [ -n "$PUBLIC_URL" ]; then
+  log "Up: ${PUBLIC_URL} (through the tunnel)   this machine: http://localhost:${PORT}   API: /api"
+elif [ "$BIND" = "127.0.0.1" ]; then
+  log "Up: http://localhost:${PORT} (this machine only)   API: /api"
+else
+  log "Up: http://localhost:${PORT}   LAN: http://${LAN_IP:-<this-machine-ip>}:${PORT}   API: /api"
+fi

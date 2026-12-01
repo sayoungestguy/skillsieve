@@ -107,7 +107,7 @@ To check the release from inside the cluster:
 helm test skillsieve -n skillsieve
 ```
 
-Details, LAN access and WSL2 notes: [deploy/local/README.md](deploy/local/README.md)
+Details, LAN access and WSL2 notes: [deploy/local/README.md](deploy/local/README.md). Public HTTPS from a home PC without opening router ports: [docs/SELF_HOSTING.md](docs/SELF_HOSTING.md)
 
 ### Develop one service at a time
 
@@ -150,6 +150,7 @@ The pipeline is ready but set to manual while the VM is on hold:
 | [Coding Standards](docs/CODING_STANDARDS.md) | Style, Git workflow, testing, security rules |
 | [Extraction eval](services/skills-svc/eval/README.md) | Labelled posts, scores, caveats |
 | [Demo script](docs/DEMO.md) | 3-minute walkthrough for the demo video |
+| [Self-hosting](docs/SELF_HOSTING.md) | Home PC (WSL2) behind a Cloudflare Tunnel: no open ports, HTTPS, no port in the URL |
 
 ## 🗺️ Roadmap
 

@@ -52,7 +52,8 @@ skillsieve/
 │   ├── DIAGRAMS.md           ← ER, class, state, sequence and flow diagrams (keep in sync)
 │   ├── DESIGN.md             ← UI/UX: screens, tokens, components
 │   ├── TECHNICAL_DESIGN.md   ← schemas, APIs, LLM contract, CI/CD detail
-│   └── CODING_STANDARDS.md   ← how we write code, commits, tests
+│   ├── CODING_STANDARDS.md   ← how we write code, commits, tests
+│   └── SELF_HOSTING.md       ← home PC (WSL2) + Cloudflare Tunnel
 ├── apps/web/                 ← React front end
 ├── services/core-api/        ← Spring Boot
 ├── services/skills-svc/      ← FastAPI + LLM
@@ -96,6 +97,7 @@ ASYNC=true deploy/local/k3d-up.sh   # R2: RabbitMQ + queued extraction
 OBSERVABILITY=true deploy/local/k3d-up.sh   # R2: Prometheus + Loki + Grafana at /grafana
 TAILOR=true deploy/local/k3d-up.sh          # R2: in-cluster Ollama for resume tailoring (~2.5 GB)
 KEYCLOAK=true deploy/local/k3d-up.sh        # R2: Keycloak at /auth (admin login in .owner-credentials)
+BIND=127.0.0.1 PUBLIC_URL=https://… deploy/local/k3d-up.sh   # public via Cloudflare Tunnel (docs/SELF_HOSTING.md)
 
 # Helm
 helm lint deploy/helm/skillsieve

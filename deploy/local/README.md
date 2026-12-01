@@ -12,7 +12,9 @@ The script starts Postgres with docker compose on port 55432 (it stands in for S
 
 | Env var | Default | Meaning |
 |---|---|---|
-| `PORT` | `8089` | Host port mapped to Traefik, bound on all interfaces |
+| `PORT` | `8089` | Host port mapped to Traefik |
+| `BIND` | `0.0.0.0` | Address the port listens on. `127.0.0.1` = this machine only (use with a tunnel). Fixed when the cluster is created |
+| `PUBLIC_URL` | — | Public HTTPS URL when serving through a Cloudflare Tunnel. Sets `APP_URL`, Keycloak and Grafana URLs, `Secure` cookies, and trusted forwarded headers. See [SELF_HOSTING.md](../../docs/SELF_HOSTING.md) |
 | `USE_MOCKS` | `false` | `true` builds the web app with MSW demo data instead of calling core-api |
 | `GEMINI_API_KEY` | (none) | Turns on skill extraction. Stored only in the cluster Secret `skills-svc-secrets` and reused on later runs |
 | `OWNER_EMAIL` | `owner@skillsieve.local` | Owner account seeded on the first run |
@@ -68,6 +70,6 @@ You need Docker Desktop and `brew install k3d helm kubectl`. Other devices on yo
 
 ## Security notes
 
-- This is plain HTTP for your home LAN only. Don't port-forward 8089 on your router.
+- This is plain HTTP for your home LAN only. Don't port-forward 8089 on your router. To put it on the internet, use a tunnel instead: [docs/SELF_HOSTING.md](../../docs/SELF_HOSTING.md).
 - `values-local.yaml` sets `COOKIE_SECURE=false` so login works over plain HTTP on the LAN. Production keeps `Secure` cookies behind HTTPS. Adding LAN HTTPS (mkcert + a Traefik TLS secret) would let you turn this back on.
 - On WSL2 with Docker Engine running inside WSL (instead of Docker Desktop), `host.k3d.internal` may not reach a Postgres bound to `127.0.0.1`. If core-api can't connect, bind compose to `0.0.0.0` behind the Windows firewall, or point it at Supabase.
