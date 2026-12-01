@@ -1,6 +1,6 @@
 # CLAUDE.md — SkillSieve
 
-> Version 0.1 · Last updated 2026-11-22 22:41 SGT
+> Version 0.1 · Last updated 2026-11-29 SGT
 > Read this file first in every session. Keep it short. Details live in `docs/`.
 
 ## 1. What this project is
@@ -132,3 +132,5 @@ helm template deploy/helm/skillsieve -f deploy/helm/skillsieve/values-prod.yaml
 | 3–5 | Core API + Supabase + web status board | ◐ core-api + web login on real API (local Postgres, k3d); Supabase project pending |
 | 6–8 | Skills service + Gemini + Elasticsearch gap dashboard | ☑ on k3d (eval: P 1.00 / R 0.89); deploy to a public host pending |
 | 9–10 | Helm chart polish, full pipeline, README, diagram, demo video | ☑ Trivy clean, helm test, README + diagrams, Playwright e2e, demo video recorded (docs/DEMO.md) |
+
+**Release 2:** ☑ all features on k3d (RabbitMQ, extension, Prometheus/Grafana/Loki, resume tailoring, Keycloak). Public deploy pending with Release 1. Progress in `docs/PRD.md §8`.

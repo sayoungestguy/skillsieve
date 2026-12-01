@@ -146,7 +146,14 @@ As a job-seeker, I want to paste a job post's text so that it is saved without r
 | 9–10 | Helm chart polish, Trivy, README, architecture diagram, demo video | ☑ video recorded with Playwright (DEMO.md) |
 
 ### Release 2 (Days 11–14+)
-RabbitMQ async pipeline · Chrome extension · Prometheus/Grafana/Loki · resume tailoring · Keycloak.
+| Deliverable | Done |
+|---|---|
+| RabbitMQ async extraction pipeline (`ASYNC=true`) | ☑ (local k3d) |
+| Chrome extension (MV3, LinkedIn + MyCareersFuture) | ☑ |
+| Prometheus + Grafana metrics, Loki + Alloy logs (`OBSERVABILITY=true`) | ☑ (local k3d) |
+| Resume tailoring (FR-12): encrypted resume, local Ollama suggestions (`TAILOR=true`) | ☑ (local k3d) |
+| Keycloak multi-user sign-in (FR-13), password login kept as fallback (`KEYCLOAK=true`) | ☑ (local k3d) |
+| Public deploy of the R2 stack (Oracle VM) | ☐ (with Release 1 Days 1–2) |
 
 ## 9. Risks
 

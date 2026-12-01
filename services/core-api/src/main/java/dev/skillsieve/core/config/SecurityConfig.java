@@ -70,7 +70,8 @@ public class SecurityConfig {
                         HttpMethod.GET,
                         "/api/auth/config",
                         "/api/auth/oidc/login",
-                        "/api/auth/oidc/callback")
+                        "/api/auth/oidc/callback",
+                        "/api/auth/oidc/logout")
                     .permitAll()
                     .requestMatchers("/api/health", "/livez", "/readyz", "/v3/api-docs")
                     .permitAll()

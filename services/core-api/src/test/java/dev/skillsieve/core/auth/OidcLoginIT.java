@@ -235,4 +235,32 @@ class OidcLoginIT extends IntegrationTest {
                         + "/protocol/openid-connect/logout?client_id=skillsieve-web"
                         + "&post_logout_redirect_uri=http%3A%2F%2Fapp.test%2Flogin"));
   }
+
+  @Test
+  void shouldLogOutOfKeycloakWithoutConfirmation() throws Exception {
+    IDP.user("kc-" + UUID.randomUUID(), "out-" + UUID.randomUUID() + "@test.local", false);
+    Started s = start();
+    MvcResult signedIn = callback(s, s.params().get("state"));
+    Cookie idt = signedIn.getResponse().getCookie(IdTokenCookie.NAME);
+    assertThat(idt).isNotNull();
+    assertThat(idt.isHttpOnly()).isTrue();
+    assertThat(idt.getPath()).isEqualTo("/api/auth/oidc");
+
+    MvcResult out =
+        mvc.perform(get("/api/auth/oidc/logout").cookie(idt))
+            .andExpect(status().isFound())
+            .andReturn();
+
+    assertThat(location(out))
+        .startsWith(FakeOidcProvider.ISSUER + "/protocol/openid-connect/logout?")
+        .contains("id_token_hint=" + idt.getValue())
+        .contains("post_logout_redirect_uri=http%3A%2F%2Fapp.test%2Flogin");
+    assertThat(out.getResponse().getHeaders("Set-Cookie"))
+        .anyMatch(c -> c.startsWith(AuthCookie.NAME + "=;") && c.contains("Max-Age=0"))
+        .anyMatch(c -> c.startsWith(IdTokenCookie.NAME + "=;") && c.contains("Max-Age=0"));
+
+    // An older session without the cookie still logs out; Keycloak just asks first.
+    assertThat(location(mvc.perform(get("/api/auth/oidc/logout")).andReturn()))
+        .doesNotContain("id_token_hint");
+  }
 }

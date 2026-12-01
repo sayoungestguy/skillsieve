@@ -44,7 +44,7 @@ I built it to run my own job search, and to practise the platform skills those j
 | Extraction eval: 20 labelled posts, **precision 1.00 · recall 0.89** on real Gemini output | ✅ |
 | Runs on a k3s cluster with one command (k3d on macOS / WSL2), reachable on the LAN | ✅ |
 | Public deploy on Oracle Always Free (bootstrap + pipeline written, VM capacity pending) | ⏳ |
-| Release 2: Chrome extension, RabbitMQ, Prometheus/Grafana/Loki, Keycloak, resume tailoring | 🗺️ |
+| Release 2: Chrome extension, RabbitMQ, Prometheus/Grafana/Loki, Keycloak, resume tailoring | ✅ (local k3d) |
 
 ## 🏗️ Architecture
 
