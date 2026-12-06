@@ -1,7 +1,7 @@
 # syntax=docker/dockerfile:1.7
 # SkillSieve skills-svc: FastAPI + Gemini extraction. Multi-arch, non-root, read-only root FS.
 
-FROM ghcr.io/astral-sh/uv:0.13.9@sha256:d3b601f0c7b118bc1753febf7c41cc80981df678445e0254284eecf84db79a7d AS uv
+FROM ghcr.io/astral-sh/uv:0.13.13@sha256:b22461f453ec935bce4a4c3f81f6a0b108868936a28d19ba268187a561bb27af AS uv
 
 # ---- build: resolve the locked runtime deps into /app/.venv ----
 FROM python:3.12-slim-bookworm@sha256:935c3c5b12357a7e10caa9c1e6ca5692344d97cf229832ef584be2cec9fc03df AS build
