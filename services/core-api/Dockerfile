@@ -3,7 +3,7 @@
 # Build: docker buildx build --platform linux/arm64,linux/amd64 -t ghcr.io/<owner>/skillsieve-core-api:sha-xxxx services/core-api
 
 # ---- build stage ----
-FROM --platform=$BUILDPLATFORM eclipse-temurin:21-jdk-noble@sha256:a09e64f4976df9c4f2029c6abe64fc26f069a342ec9a7f147dce7b1933ebda16 AS build
+FROM --platform=$BUILDPLATFORM eclipse-temurin:24-jdk-noble@sha256:dacac8e9a0df0d2bd24e702b4431132875c249930b70555ebd7ca285b5bee684 AS build
 WORKDIR /src
 COPY .mvn .mvn
 COPY mvnw pom.xml spotbugs-exclude.xml ./
