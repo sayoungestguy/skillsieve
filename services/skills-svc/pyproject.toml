@@ -4,17 +4,17 @@ version = "0.1.0"
 description = "SkillSieve skill extraction: job post text -> canonical skills via Gemini, cached by text hash"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-  "fastapi==0.165.0",
-  "uvicorn[standard]==0.54.0",
+  "fastapi==0.168.1",
+  "uvicorn[standard]==0.58.0",
   "pydantic==2.14.4",
-  "pydantic-settings==2.16.3",
-  "google-genai==3.6.1",
+  "pydantic-settings==2.16.4",
+  "google-genai==3.11.1",
   "asyncpg==0.32.0",
-  "rapidfuzz==3.14.6",
+  "rapidfuzz==3.14.7",
   "structlog==26.1.0",
   "aio-pika==9.6.2",
-  "prometheus-client==0.26.0",
-  "httpx==0.28.1",
+  "prometheus-client==0.27.0",
+  "httpx==0.29.0",
 ]
 
 [dependency-groups]
@@ -22,8 +22,8 @@ dev = [
   "pytest==9.2.0",
   "pytest-asyncio==1.5.0",
   "pytest-cov==7.1.0",
-  "ruff==0.17.6",
-  "mypy==2.4.1",
+  "ruff==0.17.7",
+  "mypy==2.5.0",
   "asyncpg-stubs==0.32.0",
   "testcontainers[postgres]==4.15.0",
 ]
